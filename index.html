@@ -487,7 +487,11 @@ $('bkCopy').addEventListener('click', async () => {
 });
 $('bkLoad').addEventListener('click', () => {
   try {
-    const raw = $('bkIn').value.trim().replace(/^MESAI-YEDEK:/, '');
+    // Kopyalarken araya girebilen boşluk, satır sonu, tırnak ve işaretleri temizle
+    let raw = $('bkIn').value.replace(/[\s`'"“”‘’]/g, '');
+    const k = raw.toUpperCase().lastIndexOf('YEDEK:'); if (k >= 0) raw = raw.slice(k + 6);
+    raw = raw.replace(/[^A-Za-z0-9+/=]/g, '').replace(/=+$/, '');
+    while (raw.length % 4) raw += '=';
     const d = JSON.parse(decodeURIComponent(escape(atob(raw))));
     if (!Array.isArray(d.entries)) throw 0;
     const ok = d.entries.filter(e => e && typeof e.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && e.hours > 0)
