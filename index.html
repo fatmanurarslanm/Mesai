@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mesai ve maaş hesabı</title>
+<meta name="claude:search" content="Fazla mesai ve aylık maaş hesaplama uygulaması. Mesai yapılan günler tarih, saat ve iş açıklamasıyla girilir; uygulama hafta içi, cumartesi ve pazar oranlarına göre mesai ücretini ve ay sonu tahmini maaşı hesaplar. Telefon ekranına göre tasarlanmış, alt sekmeli (Özet, Takvim, Geçmiş, Ayarlar) mavi tonlarında bir mesai defteri ve maaş hesaplayıcı.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesai">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef1f7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#0c1020);--card:light-dark(#fff,#161b2e);--ink:light-dark(#141a2e,#e9ecf6);--mute:light-dark(#6b7390,#9aa3c0);
+--pri:#2b4de0;--pri2:light-dark(#e6ebfd,#1f2a5a);--priInk:light-dark(#2b4de0,#a9b9ff);
+--sun:#ff7a3d;--sun2:light-dark(#fff0e8,#3a2418);--sunInk:light-dark(#d4561c,#ffb08a);
+--sat:light-dark(#7c5cff,#a996ff);--sat2:light-dark(#f0ecff,#2a2350);
+--line:light-dark(#e6e9f2,#232a44);--sh:light-dark(0 6px 20px rgba(30,45,110,.08),0 6px 20px rgba(0,0,0,.35));--danger:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+svg{display:block}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(12px + env(safe-area-inset-top)) 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.pnav{display:flex;align-items:center;gap:2px;background:var(--card);border-radius:999px;box-shadow:var(--sh);padding:3px}
+.pnav button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--priInk)}
+.pnav button:active{background:var(--pri2)}
+.pnav b{font-size:15px;min-width:7.6em;text-align:center}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.link{color:var(--priInk);font-size:14px;font-weight:600;text-decoration:none}
+.hero{background:var(--pri);color:#fff;border-radius:26px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 12px 30px rgba(43,77,224,.35)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.09)}
+.hero::before{content:"";position:absolute;right:30px;bottom:-90px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero .sm{font-size:14px;opacity:.85;position:relative}
+.hero .big{font-size:clamp(34px,10.5vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:6px 0 4px;font-variant-numeric:tabular-nums;position:relative}
+.split{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:relative}
+.pill{background:rgba(255,255,255,.16);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+.prog{margin-top:16px;position:relative}
+.prog .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.prog .row{display:flex;justify-content:space-between;font-size:13px;opacity:.9;margin-top:6px}
+.proj{margin-top:12px;background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;font-size:14px;position:relative}
+.proj b{font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 12px}
+.stat .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-bottom:8px}
+.stat b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.c1{background:var(--pri2);color:var(--priInk)}.c2{background:var(--sat2);color:var(--sat)}.c3{background:var(--sun2);color:var(--sunInk)}
+.seg{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--line);margin-bottom:14px}
+.seg i{display:block;height:100%}
+.legend{display:grid;gap:12px}
+.lg{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;font-weight:600}
+.lg .d{width:12px;height:12px;border-radius:4px}
+.lg small{color:var(--mute);display:block;font-size:12.5px;font-weight:500}
+.lg b{font-variant-numeric:tabular-nums;text-align:right}
+.hist{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:150px}
+.hcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--mute)}
+.hcol i{display:block;width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:var(--pri2);min-height:4px}
+.hcol.on i{background:var(--pri)}
+.hcol.on{color:var(--ink);font-weight:700}
+.hcol em{font-style:normal;font-size:11px;color:var(--mute);white-space:nowrap}
+.ent{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 4px;width:100%;text-align:left}
+.ent+.ent{border-top:1px solid var(--line)}
+.ent:active{background:var(--bg)}
+.dt{width:52px;height:56px;border-radius:15px;display:grid;place-items:center;align-content:center;line-height:1.1}
+.dt b{font-size:20px;font-weight:800}
+.dt small{font-size:11.5px;font-weight:600}
+.ent .t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent .s{font-size:13px;color:var(--mute)}
+.ent .a{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:15px;white-space:nowrap}
+.ent .a small{display:block;font-weight:600;font-size:12px;color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.empty svg{margin:0 auto 10px;color:var(--priInk);opacity:.6}
+.tot{display:flex;justify-content:space-between;align-items:center;padding:14px 4px 2px;border-top:2px dashed var(--line);margin-top:6px;font-weight:700;gap:8px;flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .hd{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding-bottom:2px}
+.cal .hd.we{color:var(--sunInk)}
+.day{aspect-ratio:1/1.15;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;font-weight:600;background:var(--bg);position:relative;padding:0}
+.day.out{opacity:.3;pointer-events:none;background:transparent}
+.day.today{box-shadow:inset 0 0 0 2px var(--pri)}
+.day.has{background:var(--pri);color:#fff}
+.day.has.sa{background:var(--sat)}
+.day.has.su{background:var(--sun)}
+.day small{font-size:10.5px;font-weight:700}
+.day .mo{position:absolute;top:2px;font-size:9px;opacity:.7}
+.calleg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:14px}
+.calleg span{display:flex;align-items:center;gap:6px}
+.calleg i{width:12px;height:12px;border-radius:4px;display:block}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center;padding:10px 0}
+.fld+.fld{border-top:1px solid var(--line)}
+.fld label{font-weight:600;font-size:15px}
+.fld small{display:block;color:var(--mute);font-weight:400;font-size:12.5px}
+.fld input[type=number]{width:100%;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;text-align:right;font-weight:700}
+.sw{position:relative;width:52px;height:32px;justify-self:end}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s}
+.sw i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw input:checked+i{background:var(--pri)}.sw input:checked+i::after{left:24px}
+.sw input:focus-visible+i{outline:3px solid var(--pri);outline-offset:2px}
+.how{display:grid;gap:10px}
+.hw{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--bg);font-weight:600}
+.hw .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.hw small{display:block;color:var(--mute);font-size:12.5px;font-weight:500}
+.hw b{font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);box-shadow:0 -4px 20px rgba(20,30,80,.08);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--mute);min-height:52px;justify-content:center;border-radius:14px}
+.tab.on{color:var(--priInk)}
+.fab{justify-self:center;width:58px;height:58px;border-radius:20px;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(43,77,224,.45);margin-top:-26px}
+.fab:active{transform:scale(.95)}
+.scrim{position:fixed;inset:0;background:rgba(10,15,40,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;transform:translateY(105%);transition:transform .25s ease;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.sheet .in{max-width:520px;margin:0 auto;background:var(--card);border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 12px}
+.sheet h2{margin:0 0 6px;font-size:20px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.lab{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.inp{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-weight:600}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center}
+.step button{height:52px;border-radius:16px;background:var(--pri2);color:var(--priInk);font-size:24px;font-weight:700}
+.step input{height:52px;width:100%;text-align:center;font-size:24px;font-weight:800;border-radius:16px;border:1.5px solid var(--line);background:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips:empty{display:none}
+.chip{border-radius:999px;padding:0 14px;min-height:36px;background:var(--bg);border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.chip.on{background:var(--pri2);border-color:var(--pri);color:var(--priInk)}
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:14px;padding:4px}
+.sg button{min-height:42px;border-radius:11px;font-size:13.5px;font-weight:700;color:var(--mute)}
+.sg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pv{margin-top:16px;border-radius:16px;background:var(--pri2);padding:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pv.su{background:var(--sun2)}
+.pv small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.pv b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin-top:16px}
+.btn{min-height:52px;border-radius:16px;background:var(--pri);color:#fff;font-weight:800;font-size:16px}
+.bk{margin-top:12px}.bk .btn{width:100%}.btn.sec{background:var(--pri2);color:var(--priInk)}
+.btn.del{background:var(--bg);color:var(--danger);padding:0 18px}
+.btn.del[hidden]{display:none}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;z-index:30;max-width:calc(100% - 32px);font-size:14px;min-height:44px}
+#toast button{background:var(--bg);color:var(--ink);min-height:36px;border-radius:10px;padding:0 12px;font-weight:700}
+.view[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1 id="ttl">Özet</h1>
+    <div class="pnav" id="pnav">
+      <button id="prevP" aria-label="Önceki ay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <b id="pLabel">…</b>
+      <button id="nextP" aria-label="Sonraki ay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="view" id="v-ozet">
+    <div class="hero">
+      <div class="sm" id="hLab">Ay sonu tahmini maaş</div>
+      <div class="big" id="total">0 TL</div>
+      <div class="split"><span class="pill" id="pBase">Maaş</span><span class="pill" id="pOt">Mesai</span></div>
+      <div class="prog"><div class="bar"><i id="progI"></i></div><div class="row"><span id="pRange"></span><span id="pLeft"></span></div></div>
+      <div class="proj" id="proj" hidden></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="ic c1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><b id="kDays">0</b><span>mesai günü</span></div>
+      <div class="stat"><div class="ic c2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b id="kHours">0</b><span>mesai saati</span></div>
+      <div class="stat"><div class="ic c3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg></div><b id="kOt">0</b><span>mesai (TL)</span></div>
+    </div>
+    <div class="card">
+      <h3>Mesailer gün türüne göre</h3>
+      <div class="seg" id="seg"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card">
+      <h3>Son 6 ay mesai ücreti</h3>
+      <div class="hist" id="hist"></div>
+    </div>
+    <div class="card">
+      <h3>Son mesailer <a href="#" class="link" data-go="liste">Tümü</a></h3>
+      <div id="recent"></div>
+    </div>
+  </div>
+
+  <div class="view" id="v-takvim" hidden>
+    <div class="card">
+      <h3><span id="calTitle">Takvim</span><span class="link" id="calSum"></span></h3>
+      <div class="cal" id="cal"></div>
+      <div class="calleg"><span><i style="background:var(--pri)"></i>Hafta içi</span><span><i style="background:var(--sat)"></i>Cumartesi</span><span><i style="background:var(--sun)"></i>Pazar</span></div>
+      <p class="note">Bir güne dokunarak o gün için mesai ekleyebilir ya da düzenleyebilirsin.</p>
+    </div>
+  </div>
+
+  <div class="view" id="v-liste" hidden>
+    <div class="card">
+      <h3><span>Bu ayın mesaileri</span><span class="link" id="lCount"></span></h3>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <div class="view" id="v-ayar" hidden>
+    <div class="card">
+      <h3>Maaş bilgileri</h3>
+      <div class="fld"><label for="sSalary">Aylık maaş<small>TL</small></label><input type="number" id="sSalary" min="0" step="100" inputmode="decimal"></div>
+      <div class="fld"><label for="sDiv">Bölünen saat<small>Saatlik ücret = maaş ÷ bu sayı</small></label><input type="number" id="sDiv" min="1" step="1" inputmode="numeric"></div>
+      <div class="fld"><label for="sNorm">Hafta içi ve cumartesi katı</label><input type="number" id="sNorm" min="1" step="0.25" inputmode="decimal"></div>
+      <div class="fld"><label for="sSun">Pazar ve tatil katı</label><input type="number" id="sSun" min="1" step="0.25" inputmode="decimal"></div>
+    </div>
+    <div class="card">
+      <h3>Hesap kesimi</h3>
+      <div class="fld"><label for="sCut">Kesim günü<small>Ay kısaysa ayın son günü</small></label><input type="number" id="sCut" min="1" max="31" step="1" inputmode="numeric"></div>
+      <div class="fld"><label for="sShift">Hafta sonuysa öne çek<small>Kesim, önceki iş gününe alınır</small></label><span class="sw"><input type="checkbox" id="sShift"><i></i></span></div>
+    </div>
+    <div class="card">
+      <h3>Hesap nasıl yapılıyor</h3>
+      <div class="how">
+        <div class="hw"><div class="ic c1">₺</div><div>Saatlik ücret<small id="hHourS"></small></div><b id="hHour"></b></div>
+        <div class="hw"><div class="ic c2" id="hNormK"></div><div>Hafta içi ve cumartesi<small>1 saat mesai</small></div><b id="hNorm"></b></div>
+        <div class="hw"><div class="ic c3" id="hSunK"></div><div>Pazar<small>1 saat mesai</small></div><b id="hSun"></b></div>
+      </div>
+      <p class="note">Ay sonu maaşı = aylık maaş + o aydaki mesai ücretleri. Tutarlar tahminidir; bordrodaki kesintiler hesaba katılmaz.</p>
+    </div>
+    <div class="card">
+      <h3>Kayıtlar ve yedek</h3>
+      <p class="note" id="syncNote" style="margin-top:0"></p>
+      <div class="bk"><button type="button" class="btn" id="bkCopy">Yedeği kopyala</button></div>
+      <p class="note">Yedeği kopyalayıp kendine mesaj olarak gönderebilirsin. Telefon değişirse ya da kayıtlar silinirse aşağıya yapıştırıp geri yükleyebilirsin.</p>
+      <textarea id="bkIn" class="inp" rows="3" placeholder="Yedeği buraya yapıştır" style="height:auto;padding:12px;margin-top:10px;resize:vertical"></textarea>
+      <div class="bk"><button type="button" class="btn sec" id="bkLoad">Yedekten geri yükle</button></div>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Sekmeler"><div class="in">
+  <button class="tab on" data-tab="ozet"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Özet</button>
+  <button class="tab" data-tab="takvim"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Takvim</button>
+  <button class="fab" id="fab" aria-label="Mesai ekle"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tab" data-tab="liste"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Geçmiş</button>
+  <button class="tab" data-tab="ayar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg>Ayarlar</button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="in">
+  <div class="grab"></div>
+  <h2><span id="shT">Mesai ekle</span><button id="shX" aria-label="Kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
+  <form id="f">
+    <div class="lab">Tarih</div>
+    <input class="inp" type="date" id="fDate" required>
+    <div class="lab">Kaç saat</div>
+    <div class="step"><button type="button" id="hMinus" aria-label="Azalt">−</button><input type="number" id="fHours" min="0.5" max="24" step="0.5" inputmode="decimal" required aria-label="Saat"><button type="button" id="hPlus" aria-label="Arttır">+</button></div>
+    <div class="chips" id="hChips"></div>
+    <div class="lab">Ne iş yapıldı</div>
+    <input class="inp" type="text" id="fNote" maxlength="60" placeholder="ör. mal alım, gemi">
+    <div class="chips" id="nChips"></div>
+    <div class="lab">Ücret oranı</div>
+    <div class="sg" id="rateSg"><button type="button" data-r="auto" class="on">Otomatik</button><button type="button" data-r="normal">×1,5</button><button type="button" data-r="sunday">×2</button></div>
+    <div class="pv" id="pv"><div><small id="pvS"></small><span id="pvD"></span></div><b id="pvB">0 TL</b></div>
+    <div class="acts"><button type="button" class="btn del" id="fDel" hidden>Sil</button><button type="submit" class="btn" id="fSave">Kaydet</button></div>
+  </form>
+</div></div>
+
+<div id="toast" role="status"><span id="toastT"></span><button id="toastU">Geri al</button></div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const DEF = {salary:0, divisor:225, normal:1.5, sunday:2, cutDay:30, shift:true};
+const DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const DS = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const MS = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const LS = 'mesai-v1', LSM = 'mesai-local';
+const TITLES = {ozet:'Özet', takvim:'Takvim', liste:'Geçmiş', ayar:'Ayarlar'};
+const COL = {wd:'var(--pri)', sa:'var(--sat)', su:'var(--sun)'};
+const BG = {wd:'c1', sa:'c2', su:'c3'};
+let localMode = false; try{ localMode = localStorage.getItem(LSM) === '1'; }catch(e){}
+let settings = {...DEF}, entries = [], db = null, editing = null, offset = 0, tab = 'ozet', rate = 'auto', undoItem = null, toastTimer = 0, sTimer = 0;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl = n => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' TL';
+const tl0 = n => Math.round(n).toLocaleString('tr-TR') + ' TL';
+const num = n => n.toLocaleString('tr-TR',{maximumFractionDigits:2});
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const fmtD = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const short = d => `${d.getDate()} ${MS[d.getMonth()]}`;
+const today0 = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+
+const hourly = () => settings.salary / settings.divisor;
+const kind = e => e.rate === 'auto' ? (parseD(e.date).getDay() === 0 ? 'sunday' : 'normal') : e.rate;
+const rateOf = e => kind(e) === 'sunday' ? settings.sunday : settings.normal;
+const pay = e => hourly() * rateOf(e) * e.hours;
+const dtype = e => kind(e) === 'sunday' ? 'su' : (parseD(e.date).getDay() === 6 ? 'sa' : 'wd');
+
+// Hesap kesim günü: her ayın cutDay'i (ay kısaysa son günü); hafta sonuna denk gelirse önceki iş gününe çekilir.
+function cut(y, m){
+  const last = new Date(y, m+1, 0).getDate();
+  const d = new Date(y, m, Math.min(settings.cutDay || 30, last));
+  if (settings.shift) while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate()-1);
+  return d;
+}
+function period(off){
+  const t = today0(); let y = t.getFullYear(), m = t.getMonth();
+  if (t > cut(y, m)) m += 1;
+  m += off;
+  const c = cut(y, m), pc = cut(y, m-1);
+  const start = new Date(pc); start.setDate(start.getDate()+1);
+  const end = new Date(c); end.setDate(end.getDate()+1);
+  return {start, end, cut:c};
+}
+const inP = (e, p) => { const d = parseD(e.date); return d >= p.start && d < p.end; };
+function stats(p){
+  const l = entries.filter(e => inP(e, p)).sort((a,b) => a.date.localeCompare(b.date));
+  let h = 0, ot = 0; for (const e of l){ h += e.hours; ot += pay(e); }
+  return {list:l, hours:h, ot, days:new Set(l.map(e => e.date)).size};
+}
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({settings, entries})); }catch(e){} }
+function load(){ try{ const d = JSON.parse(localStorage.getItem(LS)||'null'); if (d){ settings = {...DEF, ...d.settings}; entries = d.entries||[]; } }catch(e){} }
+
+function entRow(e){
+  const d = parseD(e.date), t = dtype(e);
+  return `<button class="ent" data-ed="${esc(e.id)}"><div class="dt ${BG[t]}"><b>${d.getDate()}</b><small>${DS[d.getDay()]}</small></div><div><div class="t">${esc(e.note) || 'Mesai'}</div><div class="s">${num(e.hours)} saat · ×${num(rateOf(e))}</div></div><div class="a">${tl0(pay(e))}<small>${MS[d.getMonth()]}</small></div></button>`;
+}
+const EMPTY = `<div class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Bu ay henüz mesai yok.<br>Ortadaki + ile ekleyebilirsin.</div>`;
+
+function render(){
+  const p = period(offset), S = stats(p), t = today0();
+  $('pLabel').textContent = `${MONTHS[p.cut.getMonth()]} ${p.cut.getFullYear()}`;
+  const cur = t >= p.start && t < p.end;
+  if (!settings.salary){ $('hLab').textContent = 'Başlamak için Ayarlar sekmesinden aylık maaşını gir'; } else
+  $('hLab').textContent = cur ? 'Ay sonu tahmini maaş' : (p.end <= t ? 'Bu ayın maaşı' : 'Gelecek ay (planlanan)');
+  $('total').textContent = tl(settings.salary + S.ot);
+  $('pBase').textContent = `Maaş ${tl0(settings.salary)}`;
+  $('pOt').textContent = `+ Mesai ${tl0(S.ot)}`;
+  const all = Math.round((p.end - p.start)/864e5), gone = cur ? Math.round((t - p.start)/864e5) + 1 : (p.end <= t ? all : 0);
+  $('progI').style.width = (gone/all*100) + '%';
+  $('pRange').textContent = `${short(p.start)} – ${short(p.cut)}`;
+  $('pLeft').textContent = cur ? (all - gone === 0 ? 'Bugün hesap kesimi' : `Kesime ${all - gone} gün`) : (p.end <= t ? 'Kapandı' : 'Başlamadı');
+  if (cur && S.ot > 0 && all - gone > 0){ $('proj').hidden = false; $('proj').innerHTML = `Bu tempoyla devam ederse ay sonunda yaklaşık <b>${tl0(settings.salary + S.ot/gone*all)}</b>`; } else $('proj').hidden = true;
+  $('kDays').textContent = S.days; $('kHours').textContent = num(S.hours); $('kOt').textContent = Math.round(S.ot).toLocaleString('tr-TR');
+  const g = {wd:[0,0], sa:[0,0], su:[0,0]};
+  for (const e of S.list){ const k = dtype(e); g[k][0] += e.hours; g[k][1] += pay(e); }
+  $('seg').innerHTML = S.hours ? ['wd','sa','su'].map(k => `<i style="width:${g[k][0]/S.hours*100}%;background:${COL[k]}"></i>`).join('') : '';
+  $('legend').innerHTML = [['wd','Hafta içi', settings.normal],['sa','Cumartesi', settings.normal],['su','Pazar', settings.sunday]]
+    .map(([k,l,r]) => `<div class="lg"><span class="d" style="background:${COL[k]}"></span><span>${l}<small>${num(g[k][0])} saat · ×${num(r)}</small></span><b>${tl0(g[k][1])}</b></div>`).join('');
+  const hs = []; for (let o = -5; o <= 0; o++){ const q = period(offset + o); hs.push([q, stats(q).ot]); }
+  const mx = Math.max(...hs.map(h => h[1]), 1);
+  $('hist').innerHTML = hs.map(([q,v],i) => `<div class="hcol ${i===5?'on':''}"><em>${v ? (v >= 1000 ? num(Math.round(v/100)/10)+' B' : Math.round(v)) : ''}</em><i style="height:${Math.max(v/mx*100, 3)}%"></i>${MS[q.cut.getMonth()]}</div>`).join('');
+  const rec = S.list.slice(-3).reverse();
+  $('recent').innerHTML = rec.length ? rec.map(entRow).join('') : EMPTY;
+  $('lCount').textContent = S.list.length ? `${S.list.length} kayıt` : '';
+  $('list').innerHTML = S.list.length ? S.list.map(entRow).join('') + `<div class="tot"><span>Toplam ${num(S.hours)} saat</span><span>${tl(S.ot)}</span></div>` : EMPTY;
+  renderCal(p, S);
+  const h = hourly();
+  $('hHour').textContent = tl(h); $('hHourS').textContent = `${num(settings.salary)} ÷ ${num(settings.divisor)}`;
+  $('hNorm').textContent = tl(h*settings.normal); $('hNormK').textContent = '×' + num(settings.normal);
+  $('hSun').textContent = tl(h*settings.sunday); $('hSunK').textContent = '×' + num(settings.sunday);
+  document.querySelector('#rateSg [data-r=normal]').textContent = '×' + num(settings.normal);
+  document.querySelector('#rateSg [data-r=sunday]').textContent = '×' + num(settings.sunday);
+}
+
+function renderCal(p, S){
+  const by = {}; for (const e of S.list) (by[e.date] ||= []).push(e);
+  const s = new Date(p.start); s.setDate(s.getDate() - ((s.getDay()+6)%7));
+  const e = new Date(p.cut); e.setDate(e.getDate() + (6 - (e.getDay()+6)%7));
+  const t = fmtD(today0()), ps = fmtD(p.start);
+  let html = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map((d,i) => `<div class="hd ${i>4?'we':''}">${d}</div>`).join('');
+  for (const d = new Date(s); d <= e; d.setDate(d.getDate()+1)){
+    const k = fmtD(d), out = d < p.start || d >= p.end, es = by[k] || [];
+    const hrs = es.reduce((a,x) => a + x.hours, 0);
+    const ty = es.length ? dtype(es[0]) : '';
+    const mo = !out && (d.getDate() === 1 || k === ps) ? `<span class="mo">${MS[d.getMonth()]}</span>` : '';
+    html += `<button class="day${out?' out':''}${k===t?' today':''}${es.length?' has '+ty:''}" data-day="${k}"${out?' tabindex="-1" aria-hidden="true"':''}>${mo}${d.getDate()}${hrs?`<small>${num(hrs)} sa</small>`:''}</button>`;
+  }
+  $('cal').innerHTML = html;
+  $('calTitle').textContent = `${short(p.start)} – ${short(p.cut)}`;
+  $('calSum').textContent = S.hours ? `${num(S.hours)} saat` : '';
+}
+
+function snap(){ self.claude?.hot?.snapshot?.(() => ({tab, offset})); }
+function go(t){
+  tab = t;
+  for (const k in TITLES) $('v-'+k).hidden = k !== t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('ttl').textContent = TITLES[t];
+  $('pnav').style.visibility = t === 'ayar' ? 'hidden' : '';
+  scrollTo(0,0); snap();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+$('prevP').addEventListener('click', () => { offset--; render(); snap(); });
+$('nextP').addEventListener('click', () => { offset++; render(); snap(); });
+
+function topNotes(){
+  const c = {}; for (const e of entries) if (e.note) c[e.note] = (c[e.note]||0) + 1;
+  return Object.entries(c).sort((a,b) => b[1]-a[1]).slice(0,6).map(x => x[0]);
+}
+function setRate(r){ rate = r; document.querySelectorAll('#rateSg button').forEach(b => b.classList.toggle('on', b.dataset.r === r)); preview(); }
+function preview(){
+  const ds = $('fDate').value, h = parseFloat($('fHours').value) || 0;
+  document.querySelectorAll('#hChips .chip').forEach(c => c.classList.toggle('on', +c.dataset.h === h));
+  document.querySelectorAll('#nChips .chip').forEach(c => c.classList.toggle('on', c.dataset.n === $('fNote').value.trim()));
+  if (!ds){ $('pvS').textContent = ''; $('pvD').textContent = 'Tarih seç'; $('pvB').textContent = '0 TL'; return; }
+  const e = {date:ds, hours:h, rate};
+  $('pv').classList.toggle('su', kind(e) === 'sunday');
+  $('pvS').textContent = `${DAYS[parseD(ds).getDay()]} · ×${num(rateOf(e))}`;
+  $('pvD').textContent = `${num(h)} saat × ${tl(hourly()*rateOf(e))}`;
+  $('pvB').textContent = tl(pay(e));
+}
+function openSheet(e, date){
+  editing = e ? e.id : null;
+  $('shT').textContent = e ? 'Mesaiyi düzenle' : 'Mesai ekle';
+  $('fDate').value = e ? e.date : (date || fmtD(today0()));
+  $('fHours').value = e ? e.hours : '';
+  $('fNote').value = e ? (e.note||'') : '';
+  $('fDel').hidden = !e;
+  $('fSave').style.gridColumn = e ? '' : '1 / -1';
+  $('hChips').innerHTML = [2,3,4,6,7,9].map(h => `<button type="button" class="chip" data-h="${h}">${h} saat</button>`).join('');
+  $('nChips').innerHTML = topNotes().map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  setRate(e ? e.rate : 'auto');
+  $('scrim').classList.add('on'); $('sheet').classList.add('on');
+}
+function closeSheet(){ $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); editing = null; }
+$('fab').addEventListener('click', () => { const p = period(offset), t = today0(); openSheet(null, t >= p.start && t < p.end ? null : fmtD(p.start)); });
+$('scrim').addEventListener('click', closeSheet); $('shX').addEventListener('click', closeSheet);
+addEventListener('keydown', ev => { if (ev.key === 'Escape') closeSheet(); });
+$('hMinus').addEventListener('click', () => { $('fHours').value = Math.max(0.5, (parseFloat($('fHours').value)||1) - 0.5); preview(); });
+$('hPlus').addEventListener('click', () => { $('fHours').value = Math.min(24, (parseFloat($('fHours').value)||0) + 0.5); preview(); });
+$('hChips').addEventListener('click', ev => { const c = ev.target.closest('[data-h]'); if (c){ $('fHours').value = c.dataset.h; preview(); } });
+$('nChips').addEventListener('click', ev => { const c = ev.target.closest('[data-n]'); if (c){ $('fNote').value = c.dataset.n; preview(); } });
+$('rateSg').addEventListener('click', ev => { const b = ev.target.closest('[data-r]'); if (b) setRate(b.dataset.r); });
+['fDate','fHours','fNote'].forEach(i => $(i).addEventListener('input', preview));
+$('f').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const h = parseFloat($('fHours').value), ds = $('fDate').value;
+  if (!ds || !(h > 0)){ $('fHours').focus(); return; }
+  const e = {id: editing || ('e' + Date.now().toString(36) + Math.random().toString(36).slice(2,6)), date:ds, hours:h, note:$('fNote').value.trim(), rate};
+  entries = entries.filter(x => x.id !== e.id).concat(e);
+  for (let o = -36; o <= 36; o++){ if (inP(e, period(o))){ offset = o; break; } }
+  putEntry(e); closeSheet(); render(); snap(); toast(`${short(parseD(ds))} kaydedildi`, null);
+});
+$('fDel').addEventListener('click', () => {
+  const e = entries.find(x => x.id === editing); if (!e) return;
+  entries = entries.filter(x => x !== e); delEntry(e.id); closeSheet(); render(); toast(`${short(parseD(e.date))} mesaisi silindi`, e);
+});
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-go]'); if (a){ ev.preventDefault(); go(a.dataset.go); return; }
+  const r = ev.target.closest('[data-ed]'); if (r){ const e = entries.find(x => x.id === r.dataset.ed); if (e) openSheet(e); return; }
+  const d = ev.target.closest('[data-day]'); if (d){ const e = entries.find(x => x.date === d.dataset.day); openSheet(e || null, d.dataset.day); }
+});
+function toast(t, item){ undoItem = item; $('toastT').textContent = t; $('toastU').style.display = item ? '' : 'none'; $('toast').style.display = 'flex'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').style.display = 'none'; undoItem = null; }, item ? 6000 : 2200); }
+$('toastU').addEventListener('click', () => { if (undoItem){ entries.push(undoItem); putEntry(undoItem); render(); } $('toast').style.display = 'none'; undoItem = null; });
+
+function fillSettings(){ $('sSalary').value = settings.salary; $('sDiv').value = settings.divisor; $('sNorm').value = settings.normal; $('sSun').value = settings.sunday; $('sCut').value = settings.cutDay; $('sShift').checked = !!settings.shift; }
+$('sShift').addEventListener('change', () => { settings.shift = $('sShift').checked; offset = 0; putSettings(); render(); });
+[['sSalary','salary'],['sDiv','divisor'],['sNorm','normal'],['sSun','sunday'],['sCut','cutDay']].forEach(([i,k]) => $(i).addEventListener('input', () => {
+  let v = parseFloat($(i).value); if (!(v > 0)) return;
+  if (k === 'cutDay') v = Math.min(31, Math.max(1, Math.round(v)));
+  settings[k] = v; offset = 0; putSettings(); render();
+}));
+
+const note = t => { $('syncNote').textContent = t; };
+// Bu kişi ortak kayda yazamıyorsa (ör. linkle açan biri), kayıtlar kalıcı olarak bu cihazda tutulur.
+const LOCAL_NOTE = 'Kayıtlar bu telefonda saklanıyor. Tarayıcı verilerini silersen kaybolabilir; ayda bir yedek alman iyi olur.';
+function goLocal(){ localMode = true; try{ localStorage.setItem(LSM, '1'); }catch(e){} save(); note(LOCAL_NOTE); }
+const useDb = () => db && !localMode;
+function failed(err){ const c = err && err.code; if (c === 'invalid_argument' || c === 'not_granted' || c === 'revoked' || c === 'capability_disabled') goLocal(); else note('Şu an kaydedilemedi, bu cihazda tutuluyor.'); }
+async function putEntry(e){ save(); if (useDb()) { try{ await db.doc('entries/'+e.id).set({date:e.date,hours:e.hours,note:e.note,rate:e.rate}); }catch(err){ failed(err); } } }
+async function delEntry(id){ save(); if (useDb()) { try{ await db.doc('entries/'+id).delete(); }catch(err){ failed(err); } } }
+function putSettings(){ save(); clearTimeout(sTimer); sTimer = setTimeout(async () => { if (useDb()) { try{ await db.doc('settings/main').set({...settings}); }catch(err){ failed(err); } } }, 700); }
+$('bkCopy').addEventListener('click', async () => {
+  const txt = 'MESAI-YEDEK:' + btoa(unescape(encodeURIComponent(JSON.stringify({settings, entries}))));
+  try { await navigator.clipboard.writeText(txt); toast('Yedek kopyalandı', null); }
+  catch(e){ $('bkIn').value = txt; $('bkIn').select(); toast('Metni seçip kopyala', null); }
+});
+$('bkLoad').addEventListener('click', () => {
+  try {
+    const raw = $('bkIn').value.trim().replace(/^MESAI-YEDEK:/, '');
+    const d = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if (!Array.isArray(d.entries)) throw 0;
+    const ok = d.entries.filter(e => e && typeof e.id === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && e.hours > 0)
+      .map(e => ({id:e.id, date:e.date, hours:+e.hours, note:String(e.note||'').slice(0,60), rate:['auto','normal','sunday'].includes(e.rate)?e.rate:'auto'}));
+    const ids = new Set(ok.map(e => e.id));
+    entries = entries.filter(e => !ids.has(e.id)).concat(ok);
+    if (d.settings) { settings = {...DEF, ...d.settings}; fillSettings(); putSettings(); }
+    for (const e of ok) putEntry(e);
+    save(); render(); $('bkIn').value = ''; toast(`${ok.length} kayıt geri yüklendi`, null);
+  } catch(e){ toast('Yedek okunamadı', null); }
+});
+
+function start(d){
+  load(); fillSettings();
+  if (d && Number.isFinite(d.offset)) offset = d.offset;
+  render(); go(d && TITLES[d.tab] ? d.tab : 'ozet');
+}
+self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data ?? {});
+
+(async () => {
+  try { db = await window.claude?.use?.('db'); } catch(e) { db = null; }
+  try { await navigator.storage?.persist?.(); } catch(e) {}
+  if (!db || localMode) { note(LOCAL_NOTE); return; }
+  const tm = setTimeout(() => note('Kayıtlara ulaşılamadı, bu cihazdaki kopya gösteriliyor.'), 10000);
+  db.collection('entries').onSnapshot(s => {
+    if (localMode) return;
+    if (!s.metadata.fromCache) { clearTimeout(tm); note('Kayıtlar ortak hesapta saklanıyor.'); }
+    if (s.metadata.fromCache && s.empty) return;
+    entries = s.docs.map(d => ({id:d.id, ...d.data()})); save(); render();
+  }, () => { clearTimeout(tm); note('Kayıtlara ulaşılamadı, bu cihazdaki kopya gösteriliyor.'); });
+  db.doc('settings/main').onSnapshot(s => {
+    if (localMode) return;
+    if (s.exists) { settings = {...DEF, ...s.data()}; save(); if (!document.activeElement?.id?.startsWith('s')) fillSettings(); render(); }
+  }, () => {});
+})();
+}
+</script>
+</body>
+</html>
